@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AutoCODE bundle manifest for the AutoCAD Autoloader.
+  AutoCAD 2024 reads it from %APPDATA%\Autodesk\ApplicationPlugins\AutoCODE.bundle\
+  and loads Contents\AutoCODE.dll at startup (the counterpart of Revit's .addin file).
+-->
+<ApplicationPackage
+    SchemaVersion="1.0"
+    AutodeskProduct="AutoCAD"
+    ProductType="Application"
+    Name="AutoCODE"
+    Description="AutoCODE - C# code editor for AutoCAD 2024 automation, with a scripts gallery"
+    AppVersion="1.0.0"
+    FriendlyVersion="1.0.0"
+    Author="Irfan Irwanuddin"
+    SupportedLocales="Enu"
+    ProductCode="{CCCDC7B8-EA2E-4951-90D3-5137316CDE7A}"
+    UpgradeCode="{258E441C-EFB3-43B3-8E1D-057F38623994}">
+
+  <CompanyDetails Name="Design Automation Initiatives" />
+
+  <!-- AutoCAD 2024 and the 2024 verticals (Civil 3D, Map 3D, ...) are release R24.3 -->
+  <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.3" SeriesMax="R24.3" />
+
+  <Components Description="AutoCODE for AutoCAD 2024">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.3" SeriesMax="R24.3" />
+    <ComponentEntry
+        AppName="AutoCODE"
+        Version="1.0.0"
+        ModuleName="./Contents/AutoCODE.dll"
+        AppDescription="C# code editor and scripts gallery for AutoCAD"
+        AppType=".Net"
+        LoadOnAutoCADStartup="True">
+      <Commands GroupName="AUTOCODE">
+        <Command Global="AUTOCODE" Local="AUTOCODE" />
+        <Command Global="AUTOCODENEW" Local="AUTOCODENEW" />
+        <Command Global="AUTOCODERELOAD" Local="AUTOCODERELOAD" />
+        <Command Global="AUTOCODEGALLERY" Local="AUTOCODEGALLERY" />
+        <Command Global="AUTOCODERUN" Local="AUTOCODERUN" />
+        <Command Global="AUTOCODESLOT00" Local="AUTOCODESLOT00" />
+        <Command Global="AUTOCODESLOT01" Local="AUTOCODESLOT01" />
+        <Command Global="AUTOCODESLOT02" Local="AUTOCODESLOT02" />
+        <Command Global="AUTOCODESLOT03" Local="AUTOCODESLOT03" />
+        <Command Global="AUTOCODESLOT04" Local="AUTOCODESLOT04" />
+        <Command Global="AUTOCODESLOT05" Local="AUTOCODESLOT05" />
+        <Command Global="AUTOCODESLOT06" Local="AUTOCODESLOT06" />
+        <Command Global="AUTOCODESLOT07" Local="AUTOCODESLOT07" />
+        <Command Global="AUTOCODESLOT08" Local="AUTOCODESLOT08" />
+        <Command Global="AUTOCODESLOT09" Local="AUTOCODESLOT09" />
+        <Command Global="AUTOCODESLOT10" Local="AUTOCODESLOT10" />
+        <Command Global="AUTOCODESLOT11" Local="AUTOCODESLOT11" />
+      </Commands>
+    </ComponentEntry>
+  </Components>
+</ApplicationPackage>
