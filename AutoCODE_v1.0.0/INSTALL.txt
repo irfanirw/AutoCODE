@@ -1,0 +1,96 @@
+============================================================
+  AutoCODE v1.0.0 - Installation Instructions
+  C# code editor for Autodesk AutoCAD 2024
+  Author: Irfan Irwanuddin
+============================================================
+
+REQUIREMENTS
+------------
+- Autodesk AutoCAD 2024 (or a 2024 vertical such as Civil 3D 2024,
+  Map 3D 2024, AutoCAD Architecture 2024 - all are release R24.3)
+- Windows 10/11, 64-bit
+- .NET Framework 4.8 (included with AutoCAD 2024)
+
+INSTALLATION
+------------
+1. Close AutoCAD. AutoCAD locks the add-in's files while it runs, so the
+   installer asks you to close it and waits until you have.
+
+2. Right-click "Install-AutoCODE.ps1" and select "Run with PowerShell".
+
+   Alternatively, open PowerShell and run:
+     powershell -ExecutionPolicy Bypass -File Install-AutoCODE.ps1
+
+3. Follow the on-screen prompts to confirm installation.
+
+4. Launch AutoCAD 2024. The tools appear under the "AutoCODE" tab
+   in the ribbon. You can also type AUTOCODE at the command line.
+
+   If AutoCAD shows a security warning about AutoCODE.dll, choose
+   "Always Load". (The installer adds the bundle to AutoCAD's trusted
+   paths when AutoCAD 2024 has been started at least once before.)
+
+SILENT INSTALLATION
+-------------------
+To install without prompts (e.g. for automated deployment):
+  powershell -ExecutionPolicy Bypass -File Install-AutoCODE.ps1 -Silent
+
+With -Silent the installer stops with exit code 1 if AutoCAD is running,
+without changing anything.
+
+UNINSTALLATION
+--------------
+To remove AutoCODE from AutoCAD (close AutoCAD first):
+  powershell -ExecutionPolicy Bypass -File Install-AutoCODE.ps1 -Uninstall
+
+Your scripts in %APPDATA%\AutoCODE\Scripts are kept.
+
+INSTALL LOCATION
+----------------
+AutoCODE is installed as an AutoCAD Autoloader bundle:
+  %APPDATA%\Autodesk\ApplicationPlugins\AutoCODE.bundle\
+      PackageContents.xml          - bundle manifest read by AutoCAD
+      Contents\AutoCODE.dll        - the add-in
+      Contents\libs\               - Roslyn compiler and AvalonEdit editor
+      Contents\DefaultScripts\     - sample scripts
+Gallery scripts:
+  %APPDATA%\AutoCODE\Scripts\
+
+Every install uses the same folder, so the manifest always points at a
+folder that exists. New files are copied to AutoCODE.bundle.new first and
+swapped in only when complete.
+
+TROUBLESHOOTING
+---------------
+- "Build output not found" error:
+  Ensure the "bin" folder is present alongside the installer
+  and contains AutoCODE.dll and its dependencies.
+
+- PowerShell execution policy error:
+  Run the command with -ExecutionPolicy Bypass as shown above.
+
+- Plugin does not appear in AutoCAD:
+  Verify that PackageContents.xml exists in:
+    %APPDATA%\Autodesk\ApplicationPlugins\AutoCODE.bundle\
+  and that AutoCODE.dll is in its Contents folder.
+  Check that the APPAUTOLOAD system variable includes "Startup" (14 is
+  the default), then restart AutoCAD. Running the installer again
+  rewrites the bundle.
+
+- The AutoCODE tab disappeared after switching workspace:
+  AutoCODE adds it back automatically; if it doesn't, type AUTOCODE.
+
+- "Could not load file or assembly" when the editor opens:
+  The files were blocked by Windows after downloading. Run the
+  installer again (it unblocks them), or right-click the zip ->
+  Properties -> Unblock before extracting.
+
+PACKAGE CONTENTS
+----------------
+  AutoCODE_v1.0.0/
+    Install-AutoCODE.ps1   - Installer/uninstaller script
+    PackageContents.xml    - AutoCAD bundle manifest
+    INSTALL.txt            - This file
+    bin/                   - Compiled plugin files (Release build)
+
+============================================================

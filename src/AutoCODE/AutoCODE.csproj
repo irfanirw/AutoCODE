@@ -1,0 +1,90 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- AutoCAD 2024 (R24.3) runs on .NET Framework 4.8, 64-bit only -->
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>AutoCODE</RootNamespace>
+    <AssemblyName>AutoCODE</AssemblyName>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>1.0.0</Version>
+    <Company>Design Automation Initiatives</Company>
+    <Authors>Irfan Irwanuddin</Authors>
+    <Product>AutoCODE</Product>
+    <AssemblyTitle>AutoCODE</AssemblyTitle>
+    <Description>AutoCODE - C# code editor for AutoCAD 2024 automation</Description>
+    <Copyright>Design Automation Initiatives</Copyright>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!-- AutoCAD's own acad.exe.config decides binding redirects, not ours:
+         App.ResolveLibAssembly loads the bundled libraries instead. -->
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>false</GenerateBindingRedirectsOutputType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Ship only the DLLs of NuGet packages, not their XML docs -->
+    <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
+    <NoWarn>$(NoWarn);MSB3270;MSB3277;NU1701</NoWarn>
+  </PropertyGroup>
+
+  <!-- AutoCAD 2024 API (R24.3). Compile-time only: AutoCAD supplies these at run time. -->
+  <ItemGroup>
+    <PackageReference Include="AutoCAD.NET" Version="24.3.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="AutoCAD.NET.Core" Version="24.3.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="AutoCAD.NET.Model" Version="24.3.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Editor control and Roslyn for runtime code compilation -->
+  <ItemGroup>
+    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.9.2" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.9.2" />
+    <!-- Lets the project build without Visual Studio's targeting pack installed -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+  <!-- Embedded icon resources -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\codeeditor32.png" />
+    <EmbeddedResource Include="Resources\codeeditor16.png" />
+    <EmbeddedResource Include="Resources\newscript16.png" />
+    <EmbeddedResource Include="Resources\reloadscripts16.png" />
+    <EmbeddedResource Include="Resources\managegallery16.png" />
+  </ItemGroup>
+
+  <!-- Copy the bundle manifest and default sample scripts to output -->
+  <ItemGroup>
+    <Compile Remove="DefaultScripts\*.cs" />
+    <None Include="PackageContents.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="DefaultScripts\*.cs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!--
+    Move every third-party DLL to a libs/ sub-folder so it is NOT in the probing
+    folder of AutoCODE.dll. AutoCAD and other plug-ins (Civil 3D, Dynamo for
+    Civil 3D, ...) ship their own Roslyn, AvalonEdit and System.* copies, and
+    .NET Framework has no binding redirects for a plug-in. App.ResolveLibAssembly
+    loads these from libs/ on demand, preferring a copy already loaded.
+  -->
+  <Target Name="IsolateLibAssemblies" AfterTargets="Build">
+    <ItemGroup>
+      <LibToIsolate Include="$(OutputPath)*.dll" Exclude="$(OutputPath)AutoCODE.dll" />
+    </ItemGroup>
+    <MakeDir Directories="$(OutputPath)libs\" />
+    <Move SourceFiles="@(LibToIsolate)" DestinationFolder="$(OutputPath)libs\" />
+  </Target>
+
+</Project>
