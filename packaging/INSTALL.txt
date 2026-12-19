@@ -30,6 +30,13 @@ INSTALLATION
    "Always Load". (The installer adds the bundle to AutoCAD's trusted
    paths when AutoCAD 2024 has been started at least once before.)
 
+   The installer also registers AutoCODE in AutoCAD's own startup list
+   (HKCU\Software\Autodesk\AutoCAD\R24.3\ACAD-xxxx\Applications\AutoCODE),
+   so it loads even where the Autoloader does not load the bundle.
+   Both need AutoCAD 2024 to have been started once: if the installer
+   says no AutoCAD 2024 was found, start and close AutoCAD, then run
+   the installer again.
+
 SILENT INSTALLATION
 -------------------
 To install without prompts (e.g. for automated deployment):
@@ -43,6 +50,7 @@ UNINSTALLATION
 To remove AutoCODE from AutoCAD (close AutoCAD first):
   powershell -ExecutionPolicy Bypass -File Install-AutoCODE.ps1 -Uninstall
 
+This removes the bundle, the trusted path and the startup entry.
 Your scripts in %APPDATA%\AutoCODE\Scripts are kept.
 
 INSTALL LOCATION

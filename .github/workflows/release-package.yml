@@ -58,6 +58,12 @@ jobs:
           $installer = Join-Path $env:PACKAGE_DIR 'Install-AutoCODE.ps1'
           $bundle = Join-Path $env:APPDATA 'Autodesk\ApplicationPlugins\AutoCODE.bundle'
 
+          # A fake AutoCAD 2024 product and profile, as AutoCAD creates on first start.
+          $product = 'HKCU:\Software\Autodesk\AutoCAD\R24.3\ACAD-7101:409'
+          $variables = Join-Path $product 'Profiles\<<Unnamed Profile>>\Variables'
+          $startup = Join-Path $product 'Applications\AutoCODE'
+          New-Item -Path $variables -Force | Out-Null
+
           & $installer -Silent
           if ($LASTEXITCODE -ne 0) { throw "Installer exited with $LASTEXITCODE" }
           foreach ($file in 'PackageContents.xml', 'Contents\AutoCODE.dll', 'Contents\libs\Microsoft.CodeAnalysis.dll') {
@@ -66,11 +72,19 @@ jobs:
           $scripts = @(Get-ChildItem (Join-Path $env:APPDATA 'AutoCODE\Scripts') -Filter *.cs).Count
           if ($scripts -eq 0) { throw 'No sample scripts were installed' }
           Write-Host "Installed bundle OK, $scripts sample scripts"
+          $entry = Get-ItemProperty -Path $startup
+          if ($entry.LOADER -ne (Join-Path $bundle 'Contents\AutoCODE.dll')) { throw "Wrong startup LOADER: $($entry.LOADER)" }
+          if ($entry.LOADCTRLS -ne 2 -or $entry.MANAGED -ne 1) { throw 'Wrong startup LOADCTRLS or MANAGED' }
+          if ((Get-ItemProperty -Path $variables).TRUSTEDPATHS -notlike '*AutoCODE.bundle\Contents*') { throw 'Bundle not in TRUSTEDPATHS' }
+          Write-Host 'Startup entry and trusted path OK'
 
           & $installer -Silent -Uninstall
           if ($LASTEXITCODE -ne 0) { throw "Uninstaller exited with $LASTEXITCODE" }
           if (Test-Path $bundle) { throw 'Uninstall left the bundle behind' }
           if (-not (Test-Path (Join-Path $env:APPDATA 'AutoCODE\Scripts'))) { throw 'Uninstall removed the user scripts' }
+          if (Test-Path $startup) { throw 'Uninstall left the startup entry behind' }
+          if ((Get-ItemProperty -Path $variables).TRUSTEDPATHS -like '*AutoCODE*') { throw 'Uninstall left the trusted path behind' }
+          Remove-Item -Path 'HKCU:\Software\Autodesk\AutoCAD\R24.3' -Recurse -Force
           Write-Host 'Uninstall OK, user scripts kept'
 
       - name: Upload package artifact
