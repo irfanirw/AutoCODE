@@ -1,0 +1,123 @@
+name: Build release package
+
+# Builds AutoCODE on Windows, assembles AutoCODE_v<version>.zip with
+# packaging/Build-Package.ps1 and test-installs it.
+#   - Every push to main, pull request and manual run: the zip is kept as a
+#     workflow artifact (Actions run page → Artifacts).
+#   - Pushing a tag v<version> (e.g. v1.0.0): the zip is also attached to the
+#     GitHub release for that tag, which is created if it doesn't exist yet.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test package
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      package_name: ${{ steps.package.outputs.package_name }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build package
+        id: package
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: ./packaging/Build-Package.ps1 -Tag "$env:TAG"
+
+      - name: Test-install the package
+        shell: pwsh
+        env:
+          PACKAGE_DIR: ${{ steps.package.outputs.package_dir }}
+        run: |
+          # Install into a throwaway APPDATA, check the bundle, then uninstall.
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'appdata'
+          New-Item -ItemType Directory -Path $env:APPDATA -Force | Out-Null
+          $installer = Join-Path $env:PACKAGE_DIR 'Install-AutoCODE.ps1'
+          $bundle = Join-Path $env:APPDATA 'Autodesk\ApplicationPlugins\AutoCODE.bundle'
+
+          & $installer -Silent
+          if ($LASTEXITCODE -ne 0) { throw "Installer exited with $LASTEXITCODE" }
+          foreach ($file in 'PackageContents.xml', 'Contents\AutoCODE.dll', 'Contents\libs\Microsoft.CodeAnalysis.dll') {
+            if (-not (Test-Path (Join-Path $bundle $file))) { throw "Installed bundle is missing $file" }
+          }
+          $scripts = @(Get-ChildItem (Join-Path $env:APPDATA 'AutoCODE\Scripts') -Filter *.cs).Count
+          if ($scripts -eq 0) { throw 'No sample scripts were installed' }
+          Write-Host "Installed bundle OK, $scripts sample scripts"
+
+          & $installer -Silent -Uninstall
+          if ($LASTEXITCODE -ne 0) { throw "Uninstaller exited with $LASTEXITCODE" }
+          if (Test-Path $bundle) { throw 'Uninstall left the bundle behind' }
+          if (-not (Test-Path (Join-Path $env:APPDATA 'AutoCODE\Scripts'))) { throw 'Uninstall removed the user scripts' }
+          Write-Host 'Uninstall OK, user scripts kept'
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.package_name }}
+          path: |
+            dist/${{ steps.package.outputs.package_name }}.zip
+            dist/${{ steps.package.outputs.package_name }}.zip.sha256
+          if-no-files-found: error
+
+  release:
+    name: Attach zip to GitHub release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Download package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.package_name }}
+          path: dist
+
+      - name: Create or update the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SHA256: ${{ needs.build.outputs.sha256 }}
+          PACKAGE: ${{ needs.build.outputs.package_name }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          sed -e "s/{{VERSION}}/${VERSION}/g" -e "s/{{SHA256}}/${SHA256}/g" -e "s/{{COMMIT}}/${COMMIT}/g" \
+            packaging/RELEASE_NOTES.md > notes.md
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # A release made by hand keeps its text; only the zip is (re)attached.
+            gh release upload "$TAG" "dist/${PACKAGE}.zip" "dist/${PACKAGE}.zip.sha256" --clobber
+          else
+            gh release create "$TAG" "dist/${PACKAGE}.zip" "dist/${PACKAGE}.zip.sha256" \
+              --title "AutoCODE ${TAG}" --notes-file notes.md --verify-tag
+          fi
+          echo "Release: $(gh release view "$TAG" --json url --jq .url)"

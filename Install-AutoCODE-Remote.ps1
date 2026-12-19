@@ -4,17 +4,18 @@
 #  Author: Irfan Irwanuddin
 # ============================================================
 #
-#  One-liner usage (PowerShell):
-#    & ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1').Content))
+#  One-liner usage (Windows PowerShell or PowerShell 7 window):
+#    & ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1')))
 #
-#  One-liner usage (Command Prompt / any terminal):
-#    powershell -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1').Content))"
+#  One-liner usage (Command Prompt / any other terminal):
+#    powershell -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1')))"
 #
 #  Close AutoCAD first: the installer waits until every AutoCAD window is closed,
 #  then replaces the add-in in its folder.
 #
 #  To uninstall remotely, pass -Uninstall to the scriptblock invocation:
-#    powershell -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1').Content)) -Uninstall"
+#    PowerShell:      & ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1'))) -Uninstall
+#    Command Prompt:  powershell -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1'))) -Uninstall"
 #
 # ============================================================
 
