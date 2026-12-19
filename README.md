@@ -51,9 +51,10 @@ The installer needs no admin rights. It:
        Contents\DefaultScripts\
    ```
 4. Adds the bundle to `TRUSTEDPATHS` in every AutoCAD 2024 profile, so SECURELOAD doesn't ask at every start. If AutoCAD 2024 has never been started, the profiles don't exist yet: choose **Always Load** the first time AutoCAD asks.
-5. Copies the sample scripts to `%APPDATA%\AutoCODE\Scripts`, without overwriting yours.
+5. Registers `AutoCODE.dll` in AutoCAD's own startup list, `HKCU\Software\Autodesk\AutoCAD\R24.3\ACAD-xxxx:xxx\Applications\AutoCODE` (`LOADCTRLS` = 2, `MANAGED` = 1), for every AutoCAD 2024 product on the machine. AutoCAD then loads AutoCODE at startup even where the Autoloader skips the bundle (for example when `APPAUTOLOAD` is changed). Loading through both is harmless. Like step 4, this needs AutoCAD 2024 to have been started once: otherwise start and close AutoCAD, then run the installer again.
+6. Copies the sample scripts to `%APPDATA%\AutoCODE\Scripts`, without overwriting yours.
 
-Uninstalling removes the bundle and the trusted path, and keeps your scripts. See [`AutoCODE_v1.0.0/INSTALL.txt`](AutoCODE_v1.0.0/INSTALL.txt) for troubleshooting.
+Uninstalling removes the bundle, the trusted path and the startup entry, and keeps your scripts. See [`AutoCODE_v1.0.0/INSTALL.txt`](AutoCODE_v1.0.0/INSTALL.txt) for troubleshooting.
 
 ---
 

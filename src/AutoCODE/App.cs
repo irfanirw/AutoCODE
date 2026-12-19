@@ -95,8 +95,16 @@ namespace AutoCODE
 
         internal static CodeExecutionHandler ExecutionHandler { get; private set; }
 
+        // AutoCAD can load AutoCODE twice: through the Autoloader bundle and
+        // through the registry startup entry the installer writes. The DLL is
+        // loaded only once per session, but Initialize can be called again.
+        private static bool _initialized;
+
         public void Initialize()
         {
+            if (_initialized) return;
+            _initialized = true;
+
             ExecutionHandler = new CodeExecutionHandler();
 
             EnsureDefaultScripts();

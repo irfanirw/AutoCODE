@@ -10,7 +10,8 @@
 #
 #  Close AutoCAD first. The add-in always goes into the same bundle folder
 #  (%APPDATA%\Autodesk\ApplicationPlugins\AutoCODE.bundle), which AutoCAD's
-#  Autoloader reads at startup. The new files are copied next to it first and
+#  Autoloader reads at startup, and registers it in AutoCAD's own startup list
+#  (HKCU\...\Applications\AutoCODE) as well. The new files are copied next to it first and
 #  swapped in only once they are complete; if anything fails, the previous
 #  install is left as it was.
 #
@@ -113,6 +114,42 @@ function Set-TrustedPath([bool]$Add) {
     return $changed
 }
 
+# The registry key of every installed AutoCAD 2024 product for this user
+# (e.g. ACAD-7101:409 for AutoCAD 2024 English). They exist once AutoCAD has run once.
+function Get-AcadProductKeys {
+    $root = "HKCU:\Software\Autodesk\AutoCAD\$AcadRelease"
+    if (-not (Test-Path $root)) { return @() }
+    Get-ChildItem $root -ErrorAction SilentlyContinue |
+        Where-Object { $_.PSChildName -like 'ACAD-*' } |
+        ForEach-Object { $_.PSPath }
+}
+
+# Registers AutoCODE.dll in each product's Applications key, AutoCAD's own
+# list of add-ins to load at startup (LOADCTRLS = 2). This loads AutoCODE even
+# where the Autoloader skips bundles in %APPDATA%. AutoCODE ignores a second
+# load, so the bundle and this entry can both be present.
+function Set-StartupLoader([bool]$Add) {
+    $changed = 0
+    $dll = Join-Path $ContentsFolder "$DllName.dll"
+    foreach ($product in Get-AcadProductKeys) {
+        $apps = Join-Path $product "Applications"
+        $key  = Join-Path $apps $AppName
+        if ($Add) {
+            if (-not (Test-Path $apps)) { New-Item -Path $apps | Out-Null }
+            if (-not (Test-Path $key))  { New-Item -Path $key  | Out-Null }
+            New-ItemProperty -Path $key -Name "DESCRIPTION" -Value "$DisplayName - C# code editor for AutoCAD" -PropertyType String -Force | Out-Null
+            New-ItemProperty -Path $key -Name "LOADER"      -Value $dll -PropertyType String -Force | Out-Null
+            New-ItemProperty -Path $key -Name "LOADCTRLS"   -Value 2    -PropertyType DWord  -Force | Out-Null
+            New-ItemProperty -Path $key -Name "MANAGED"     -Value 1    -PropertyType DWord  -Force | Out-Null
+            $changed++
+        } elseif (Test-Path $key) {
+            Remove-Item -Path $key -Recurse -Force
+            $changed++
+        }
+    }
+    return $changed
+}
+
 # ---- Uninstall ----
 if ($Uninstall) {
     Write-Banner
@@ -131,6 +168,9 @@ if ($Uninstall) {
 
     try {
         if ((Set-TrustedPath $false) -gt 0) { Write-Host "  [OK] Removed AutoCAD trusted path" -ForegroundColor Green }
+    } catch { }
+    try {
+        if ((Set-StartupLoader $false) -gt 0) { Write-Host "  [OK] Removed AutoCAD startup entry" -ForegroundColor Green }
     } catch { }
 
     Write-Host ""
@@ -252,7 +292,20 @@ try {
     Write-Host "  [--] Trusted path not set ($($_.Exception.Message)): choose 'Always Load' if AutoCAD asks" -ForegroundColor DarkGray
 }
 
-# Step 5: Seed default script gallery files into the user script folder
+# Step 5: Register AutoCODE in AutoCAD's startup list, in every AutoCAD 2024 product
+try {
+    $products = Set-StartupLoader $true
+    if ($products -gt 0) {
+        Write-Host "  [OK] Registered AutoCODE to load at AutoCAD startup ($products product(s))" -ForegroundColor Green
+    } else {
+        Write-Host "  [--] No AutoCAD $AcadVersion found for this user yet: start AutoCAD once, then run this installer again" -ForegroundColor Yellow
+        Write-Host "       (the bundle may still load by itself; if AUTOCODE is an unknown command, re-run the installer)" -ForegroundColor DarkGray
+    }
+} catch {
+    Write-Host "  [!] Could not register the startup entry: $($_.Exception.Message)" -ForegroundColor Yellow
+}
+
+# Step 6: Seed default script gallery files into the user script folder
 $defaultScriptDir = Join-Path $SourceDir 'DefaultScripts'
 $scriptUserFolder = Join-Path $env:APPDATA 'AutoCODE\Scripts'
 if (-not (Test-Path $scriptUserFolder)) {
