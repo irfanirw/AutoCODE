@@ -14,11 +14,21 @@ AutoCODE lets you write C# against the AutoCAD API and run it straight away insi
 
 ## 🚀 Installation
 
-**One line (PowerShell):** close AutoCAD, then run:
+**One line:** close AutoCAD, then run **one** of these.
+
+In a **PowerShell** window (Windows Terminal → *Windows PowerShell* tab, or Start → *Windows PowerShell*):
 
 ```powershell
-& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1').Content))
+& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1')))
 ```
+
+In **Command Prompt** (`cmd`):
+
+```bat
+powershell -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1')))"
+```
+
+To uninstall the same way, add ` -Uninstall` after the last `)` of the PowerShell line (inside the quotes for Command Prompt).
 
 **From the package:** download the repository, open `AutoCODE_v1.0.0`, right-click `Install-AutoCODE.ps1` → **Run with PowerShell**, or:
 

@@ -10,9 +10,13 @@
    ```
 4. Start AutoCAD 2024 and open the **AutoCODE** ribbon tab, or type `AUTOCODE`.
 
-Or install in one line from PowerShell:
+Or install in one line. In a **PowerShell** window:
 ```powershell
-& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1').Content))
+& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1')))
+```
+In **Command Prompt**:
+```bat
+powershell -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/irfanirw/AutoCODE/main/Install-AutoCODE-Remote.ps1')))"
 ```
 
 Options: `-Silent` installs without prompts; `-Uninstall` removes AutoCODE and keeps your scripts. See `INSTALL.txt` in the zip for troubleshooting.
