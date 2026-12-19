@@ -167,7 +167,27 @@ cd src\AutoCODE
 dotnet build -c Release      # output: bin\Release (AutoCODE.dll, libs\, DefaultScripts\)
 ```
 
-The AutoCAD 2024 API comes from the `AutoCAD.NET` 24.3 NuGet package, so AutoCAD doesn't need to be installed to build. Then run `Install-AutoCODE.ps1` from the repository root to install the fresh build, or copy `bin\Release` into `AutoCODE_v1.0.0\bin` to update the package.
+The AutoCAD 2024 API comes from the `AutoCAD.NET` 24.3 NuGet package, so AutoCAD doesn't need to be installed to build. Then run `Install-AutoCODE.ps1` from the repository root to install the fresh build.
+
+### Building the release zip
+
+```powershell
+pwsh ./packaging/Build-Package.ps1     # → dist\AutoCODE_v<version>\ and dist\AutoCODE_v<version>.zip (+ .sha256)
+```
+
+The script builds AutoCODE and assembles the package: the installer pointed at `bin\`, `PackageContents.xml`, `INSTALL.txt` and the Release build. The version comes from `<Version>` in `AutoCODE.csproj`, and `AppVersion` in `PackageContents.xml` must match it.
+
+The **Build release package** GitHub Actions workflow ([`.github/workflows/release-package.yml`](.github/workflows/release-package.yml)) runs that script on Windows, then installs and uninstalls the package in a throwaway profile to check it:
+
+- On every push to `main`, every pull request and on demand (**Actions → Build release package → Run workflow**), the zip is kept as a downloadable artifact of the run.
+- When a `v<version>` tag is pushed, the zip is attached to the GitHub release for that tag. The release is created with the notes from [`packaging/RELEASE_NOTES.md`](packaging/RELEASE_NOTES.md) if it doesn't exist yet. The tag must match the project version, so release a new version like this:
+
+```bash
+# 1. set <Version> in src/AutoCODE/AutoCODE.csproj and AppVersion in src/AutoCODE/PackageContents.xml
+# 2. commit, merge to main, then:
+git tag -a v1.1.0 -m "AutoCODE v1.1.0"
+git push origin v1.1.0
+```
 
 ## 🗂️ Project Structure
 
@@ -175,6 +195,8 @@ The AutoCAD 2024 API comes from the `AutoCAD.NET` 24.3 NuGet package, so AutoCAD
 ├── Install-AutoCODE.ps1          # Local installer / uninstaller (uses src/AutoCODE/bin/Release)
 ├── Install-AutoCODE-Remote.ps1   # Remote installer (downloads this repo, runs the packaged installer)
 ├── AutoCODE_v1.0.0/              # Ready-to-install package (binaries + installer)
+├── packaging/                    # Build-Package.ps1, INSTALL.txt and release-notes templates
+├── .github/workflows/            # Build release package workflow
 ├── autocode-generator-skill/     # AI skill for generating AutoCODE scripts
 ├── docs/mockups/                 # UI mockups
 └── src/AutoCODE/
