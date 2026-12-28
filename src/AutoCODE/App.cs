@@ -23,10 +23,69 @@ namespace AutoCODE
     /// </summary>
     public class App : IExtensionApplication
     {
-        /// <summary>Folder where gallery scripts (.cs files) are stored.</summary>
-        internal static string ScriptsFolder { get; } =
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                         "AutoCODE", "Scripts");
+        /// <summary>%APPDATA%\AutoCODE: settings and the default gallery folder.</summary>
+        internal static string DataFolder { get; } =
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AutoCODE");
+
+        /// <summary>The gallery folder used until the user chooses another one.</summary>
+        internal static string DefaultScriptsFolder { get; } = Path.Combine(DataFolder, "Scripts");
+
+        /// <summary>Remembers the gallery folder the user chose: one line, the folder's full path.</summary>
+        private static string GalleryFolderSetting => Path.Combine(DataFolder, "gallery-folder.txt");
+
+        private static string _scriptsFolder;
+
+        /// <summary>
+        /// Folder the gallery loads its scripts (.cs files) from and saves them to:
+        /// the folder chosen with Folder in the gallery (or AUTOCODEFOLDER), else
+        /// the default %APPDATA%\AutoCODE\Scripts.
+        /// </summary>
+        internal static string ScriptsFolder => _scriptsFolder ?? (_scriptsFolder = ReadGalleryFolderSetting());
+
+        internal static bool IsDefaultScriptsFolder => SameFolder(ScriptsFolder, DefaultScriptsFolder);
+
+        private static bool SameFolder(string a, string b)
+        {
+            try
+            {
+                return string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'),
+                                     StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
+        }
+
+        private static string ReadGalleryFolderSetting()
+        {
+            try
+            {
+                if (File.Exists(GalleryFolderSetting))
+                {
+                    var saved = File.ReadAllText(GalleryFolderSetting).Trim();
+                    if (saved.Length > 0 && Path.IsPathRooted(saved)) return saved;
+                }
+            }
+            catch { /* unreadable setting: use the default folder */ }
+            return DefaultScriptsFolder;
+        }
+
+        /// <summary>
+        /// Loads the gallery from another folder and remembers it for the next
+        /// sessions. Null or empty goes back to the default folder. Refreshes the
+        /// ribbon dropdown and slot commands; returns how many scripts it has.
+        /// </summary>
+        internal static int SetScriptsFolder(string folder)
+        {
+            folder = string.IsNullOrWhiteSpace(folder) ? DefaultScriptsFolder : Path.GetFullPath(folder.Trim().Trim('"'));
+            if (!Directory.Exists(folder))
+                throw new DirectoryNotFoundException($"Folder not found: {folder}");
+
+            Directory.CreateDirectory(DataFolder);
+            if (SameFolder(folder, DefaultScriptsFolder)) { if (File.Exists(GalleryFolderSetting)) File.Delete(GalleryFolderSetting); }
+            else File.WriteAllText(GalleryFolderSetting, folder);
+
+            _scriptsFolder = folder;
+            return ReloadScripts();
+        }
 
         /// <summary>Folder that holds AutoCODE.dll (the bundle's Contents folder).</summary>
         internal static string AssemblyFolder { get; } =
@@ -109,6 +168,10 @@ namespace AutoCODE
 
             EnsureDefaultScripts();
 
+            if (!IsDefaultScriptsFolder && !Directory.Exists(ScriptsFolder))
+                WriteMessage($"\nAutoCODE: the gallery folder {ScriptsFolder} can't be reached. " +
+                             "Use Folder in the gallery, or AUTOCODEFOLDER, to choose another.");
+
             // The ribbon is created once AutoCAD's ribbon exists, and again
             // whenever a workspace switch or CUI reload drops the tab.
             AutoCodeRibbon.Initialize();
@@ -176,10 +239,17 @@ namespace AutoCODE
         /// <summary>Gallery scripts, newest first.</summary>
         internal static string[] GetScripts()
         {
-            if (!Directory.Exists(ScriptsFolder)) return Array.Empty<string>();
-            return Directory.GetFiles(ScriptsFolder, "*.cs", SearchOption.TopDirectoryOnly)
-                            .OrderByDescending(File.GetLastWriteTime)
-                            .ToArray();
+            try
+            {
+                if (!Directory.Exists(ScriptsFolder)) return Array.Empty<string>();
+                return Directory.GetFiles(ScriptsFolder, "*.cs", SearchOption.TopDirectoryOnly)
+                                .OrderByDescending(File.GetLastWriteTime)
+                                .ToArray();
+            }
+            catch
+            {
+                return Array.Empty<string>();   // e.g. a network folder that went offline
+            }
         }
 
         /// <summary>Stores the script file paths assigned to the slot commands (AUTOCODESLOT00–11).</summary>
@@ -213,7 +283,9 @@ namespace AutoCODE
 
         private static void EnsureDefaultScripts()
         {
-            try { Directory.CreateDirectory(ScriptsFolder); }
+            // Samples go to the default folder only, never into a folder the
+            // user chose (which may be a team share).
+            try { Directory.CreateDirectory(DefaultScriptsFolder); }
             catch { return; }
 
             string defaultScriptsDir = Path.Combine(AssemblyFolder, "DefaultScripts");
@@ -222,7 +294,7 @@ namespace AutoCODE
             foreach (var file in Directory.GetFiles(defaultScriptsDir, "*.cs", SearchOption.TopDirectoryOnly))
             {
                 string name = Path.GetFileName(file);
-                string target = Path.Combine(ScriptsFolder, name);
+                string target = Path.Combine(DefaultScriptsFolder, name);
                 try
                 {
                     if (!File.Exists(target))

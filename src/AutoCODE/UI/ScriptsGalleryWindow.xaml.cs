@@ -35,9 +35,15 @@ namespace AutoCODE.UI
         {
             _allItems.Clear();
 
-            if (!Directory.Exists(App.ScriptsFolder))
+            // The default folder is created on demand; a chosen folder that is
+            // missing (e.g. an offline share) is reported, not re-created.
+            if (App.IsDefaultScriptsFolder)
             {
-                Directory.CreateDirectory(App.ScriptsFolder);
+                try { Directory.CreateDirectory(App.ScriptsFolder); } catch { }
+            }
+            else if (!Directory.Exists(App.ScriptsFolder))
+            {
+                SetStatus("The gallery folder can't be reached. Use Folder to choose another.");
             }
 
             foreach (var path in App.GetScripts())
@@ -69,6 +75,9 @@ namespace AutoCODE.UI
         private void UpdateHeader()
         {
             ScriptCountText.Text = _allItems.Count == 1 ? "1 script" : $"{_allItems.Count} scripts";
+            FolderText.Text = App.IsDefaultScriptsFolder ? "Default folder" : App.ScriptsFolder;
+            FolderText.ToolTip = App.ScriptsFolder;
+            DefaultFolderItem.IsEnabled = !App.IsDefaultScriptsFolder;
         }
 
         // ── Button handlers ───────────────────────────────────────────────────
@@ -80,11 +89,57 @@ namespace AutoCODE.UI
             App.NewScript();   // opens editor with blank template
         }
 
+        private void FolderButton_Click(object sender, RoutedEventArgs e)
+        {
+            var menu = FolderButton.ContextMenu;
+            menu.PlacementTarget = FolderButton;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+
+        private void ChooseFolder_Click(object sender, RoutedEventArgs e)
+        {
+            using (var dialog = new System.Windows.Forms.FolderBrowserDialog
+            {
+                Description = "Choose the folder the AutoCODE gallery loads its scripts (.cs files) from.",
+                ShowNewFolderButton = true,
+                SelectedPath = Directory.Exists(App.ScriptsFolder) ? App.ScriptsFolder : App.DefaultScriptsFolder
+            })
+            {
+                var owner = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                if (dialog.ShowDialog(new Win32Window(owner)) != System.Windows.Forms.DialogResult.OK) return;
+                ChangeFolder(dialog.SelectedPath);
+            }
+        }
+
+        private void DefaultFolder_Click(object sender, RoutedEventArgs e) => ChangeFolder(null);
+
+        private void ChangeFolder(string folder)
+        {
+            try
+            {
+                if (folder == null) Directory.CreateDirectory(App.DefaultScriptsFolder);
+                int count = App.SetScriptsFolder(folder);
+                LoadScripts();
+                SetStatus($"Gallery now loads from {App.ScriptsFolder} ({count} script{(count == 1 ? "" : "s")}).");
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"Could not use that folder: {ex.Message}");
+            }
+        }
+
+        private sealed class Win32Window : System.Windows.Forms.IWin32Window
+        {
+            public Win32Window(IntPtr handle) { Handle = handle; }
+            public IntPtr Handle { get; }
+        }
+
         private void OpenFolder_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                Directory.CreateDirectory(App.ScriptsFolder);
+                if (App.IsDefaultScriptsFolder) Directory.CreateDirectory(App.ScriptsFolder);
                 Process.Start(new ProcessStartInfo("explorer.exe", $"\"{App.ScriptsFolder}\"") { UseShellExecute = true });
             }
             catch (Exception ex)

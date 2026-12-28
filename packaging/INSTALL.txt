@@ -62,7 +62,8 @@ AutoCODE is installed as an AutoCAD Autoloader bundle:
       Contents\libs\               - Roslyn compiler and AvalonEdit editor
       Contents\DefaultScripts\     - sample scripts
 Gallery scripts:
-  %APPDATA%\AutoCODE\Scripts\
+  %APPDATA%\AutoCODE\Scripts\   (default; choose another folder with
+  Folder in the Scripts Gallery, or the AUTOCODEFOLDER command)
 
 Every install uses the same folder, so the manifest always points at a
 folder that exists. New files are copied to AutoCODE.bundle.new first and

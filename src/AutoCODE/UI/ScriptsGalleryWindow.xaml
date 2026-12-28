@@ -145,6 +145,10 @@
                                Text="0 scripts"
                                FontSize="11" Foreground="#6C7086"
                                Margin="0,2,0,0"/>
+                    <TextBlock x:Name="FolderText"
+                               FontSize="11" Foreground="#89B4FA"
+                               TextTrimming="CharacterEllipsis" MaxWidth="320"
+                               Margin="0,2,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right"
                             VerticalAlignment="Center" HorizontalAlignment="Right">
@@ -153,11 +157,21 @@
                             Click="NewScript_Click"
                             ToolTip="Create a new blank script in the editor"
                             Margin="0,0,6,0"/>
-                    <Button Content="&#x1F5C1; Open Folder"
+                    <Button x:Name="FolderButton"
+                            Content="&#x1F5C1; Folder &#x25BE;"
                             Style="{StaticResource SecondaryButton}"
-                            Click="OpenFolder_Click"
-                            ToolTip="Open the scripts folder in File Explorer"
-                            Margin="0,0,6,0"/>
+                            Click="FolderButton_Click"
+                            ToolTip="Choose where the gallery loads scripts from"
+                            Margin="0,0,6,0">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Choose Gallery Folder..." Click="ChooseFolder_Click"/>
+                                <MenuItem x:Name="DefaultFolderItem" Header="Use Default Folder" Click="DefaultFolder_Click"/>
+                                <Separator/>
+                                <MenuItem Header="Open in File Explorer" Click="OpenFolder_Click"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
                     <Button Content="&#x21BB; Refresh"
                             Style="{StaticResource SecondaryButton}"
                             Click="Refresh_Click"
