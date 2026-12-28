@@ -18,7 +18,7 @@ namespace AutoCODE.UI
 
         /// <summary>Marks that AutoCAD has shown the palette before and remembers its place.</summary>
         private static string FirstRunMarker =>
-            Path.Combine(Path.GetDirectoryName(App.ScriptsFolder), "palette.docked");
+            Path.Combine(App.DataFolder, "palette.docked");
 
         private static PaletteSet Ensure()
         {

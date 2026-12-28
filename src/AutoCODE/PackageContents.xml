@@ -37,6 +37,7 @@
         <Command Global="AUTOCODERELOAD" Local="AUTOCODERELOAD" />
         <Command Global="AUTOCODEGALLERY" Local="AUTOCODEGALLERY" />
         <Command Global="AUTOCODERUN" Local="AUTOCODERUN" />
+        <Command Global="AUTOCODEFOLDER" Local="AUTOCODEFOLDER" />
         <Command Global="AUTOCODESLOT00" Local="AUTOCODESLOT00" />
         <Command Global="AUTOCODESLOT01" Local="AUTOCODESLOT01" />
         <Command Global="AUTOCODESLOT02" Local="AUTOCODESLOT02" />

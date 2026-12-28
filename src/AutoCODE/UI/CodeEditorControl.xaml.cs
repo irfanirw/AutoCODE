@@ -196,7 +196,12 @@ public static class GeneratedCommand
                 return;
             }
 
-            Directory.CreateDirectory(App.ScriptsFolder);
+            try { Directory.CreateDirectory(App.ScriptsFolder); }
+            catch (Exception ex)
+            {
+                StatusText.Text = $"Gallery folder not available: {ex.Message}";
+                return;
+            }
             var dialog = new SaveFileDialog
             {
                 Title = "Save to Gallery",

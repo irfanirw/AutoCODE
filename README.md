@@ -68,7 +68,7 @@ Uninstalling removes the bundle, the trusted path and the startup entry, and kee
 | | <img src="src/AutoCODE/Resources/reloadscripts16.png" width="16" alt=""> | Reload Scripts | `AUTOCODERELOAD` | Refreshes the dropdown from the scripts folder |
 | | <img src="src/AutoCODE/Resources/managegallery16.png" width="16" alt=""> | Manage Gallery | `AUTOCODEGALLERY` | Opens the Scripts Gallery to run, load or delete scripts |
 
-Command-line extras: `AUTOCODERUN` runs a gallery script by name (`?` lists them), and `AUTOCODESLOT00` – `AUTOCODESLOT11` run the 12 newest scripts, for aliases, macros and tool palettes. The tab comes back by itself after a workspace switch.
+Command-line extras: `AUTOCODEFOLDER` chooses the folder the gallery loads from, `AUTOCODERUN` runs a gallery script by name (`?` lists them), and `AUTOCODESLOT00` – `AUTOCODESLOT11` run the 12 newest scripts, for aliases, macros and tool palettes. The tab comes back by itself after a workspace switch.
 
 ---
 
@@ -136,11 +136,13 @@ public static class GeneratedCommand
 
 ## ⭐ Scripts Gallery
 
-Saved scripts are plain `.cs` files in `%APPDATA%\AutoCODE\Scripts`, so you can copy them in or out with File Explorer or share them with colleagues.
+Saved scripts are plain `.cs` files, so you can copy them in or out with File Explorer or share them with colleagues. By default they're in `%APPDATA%\AutoCODE\Scripts`.
+
+**Choosing the gallery folder:** in Manage Gallery, click **🗁 Folder ▾** → **Choose Gallery Folder...** and pick any folder, such as a project folder, OneDrive or a team share. The dropdown, the gallery, Save to Gallery, `AUTOCODERUN` and the slot commands then all use that folder, and AutoCODE remembers it for the next sessions. **Use Default Folder** switches back, and **Open in File Explorer** opens the current one. The folder in use is shown under the gallery's title. On the command line, `AUTOCODEFOLDER` does the same: type a path, or `.` for the default. Sample scripts are only ever added to the default folder, never to a folder you chose.
 
 - **Scripts dropdown:** pick a script to load it into the editor (newest first).
 - **Reload Scripts:** re-reads the folder and says how many scripts there are. Unlike Revit, AutoCAD's ribbon can remove items, so deleted and renamed scripts disappear straight away.
-- **Manage Gallery:** search by name; **▶ Run** closes the gallery and runs the script, then shows what it returned (scripts that ask you to pick in the drawing work too); **✏ Load** puts it in the editor; **🗑** deletes it after asking. **New Script**, **Open Folder** and **Refresh** are at the top.
+- **Manage Gallery:** search by name; **▶ Run** closes the gallery and runs the script, then shows what it returned (scripts that ask you to pick in the drawing work too); **✏ Load** puts it in the editor; **🗑** deletes it after asking. **New Script**, **Folder** and **Refresh** are at the top.
 
 <img src="docs/mockups/02-scripts-gallery.png" width="420" alt="Scripts gallery"> <img src="docs/mockups/03-run-result.png" width="420" alt="Run result">
 

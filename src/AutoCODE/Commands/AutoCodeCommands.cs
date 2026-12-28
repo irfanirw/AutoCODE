@@ -28,6 +28,34 @@ namespace AutoCODE.Commands
         [CommandMethod("AUTOCODE", "AUTOCODEGALLERY", "AUTOCODEGALLERY", CommandFlags.Modal)]
         public void ShowGallery() => GalleryActions.ShowGallery();
 
+        /// <summary>Choose the folder the gallery loads scripts from, on the command line.</summary>
+        [CommandMethod("AUTOCODE", "AUTOCODEFOLDER", "AUTOCODEFOLDER", CommandFlags.Modal)]
+        public void GalleryFolder()
+        {
+            var ed = AcApp.DocumentManager.MdiActiveDocument?.Editor;
+            if (ed == null) return;
+
+            ed.WriteMessage($"\nGallery folder: {App.ScriptsFolder}" + (App.IsDefaultScriptsFolder ? " (default)" : ""));
+            var options = new PromptStringOptions("\nNew gallery folder path, or . for the default folder <keep current>: ")
+            {
+                AllowSpaces = true
+            };
+            var answer = ed.GetString(options);
+            if (answer.Status != PromptStatus.OK || string.IsNullOrWhiteSpace(answer.StringResult)) return;
+
+            var input = answer.StringResult.Trim().Trim('"');
+            try
+            {
+                if (input == ".") Directory.CreateDirectory(App.DefaultScriptsFolder);
+                int count = App.SetScriptsFolder(input == "." ? null : input);
+                ed.WriteMessage($"\nGallery now loads from {App.ScriptsFolder}: {count} script(s).");
+            }
+            catch (System.Exception ex)
+            {
+                ed.WriteMessage($"\nCould not use that folder: {ex.Message}");
+            }
+        }
+
         /// <summary>Run a gallery script by name, without opening it.</summary>
         [CommandMethod("AUTOCODE", "AUTOCODERUN", "AUTOCODERUN", CommandFlags.Modal)]
         public void RunByName()
